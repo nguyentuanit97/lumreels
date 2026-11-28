@@ -1436,5 +1436,537 @@
   ],
   "difficulty": 5,
   "narration": false
+ },
+ {
+  "id": "106",
+  "name": "Dây cước trường véc-tơ",
+  "blurb": "",
+  "category": "multi-style",
+  "genre": "giải thích / âm nhạc / dữ liệu chuyển động",
+  "technique": [
+   "three",
+   "canvas2d",
+   "dom"
+  ],
+  "difficulty": 5,
+  "narration": false
+ },
+ {
+  "id": "107",
+  "name": "Hàng Trống khí tượng",
+  "blurb": "",
+  "category": "viet-nam",
+  "genre": "bản tin / mẹo theo mùa / dự báo",
+  "technique": [
+   "svg",
+   "canvas2d",
+   "dom"
+  ],
+  "difficulty": 3,
+  "narration": false
+ },
+ {
+  "id": "108",
+  "name": "Tem thư khui hộp",
+  "blurb": "",
+  "category": "multi-style",
+  "genre": "khui hộp / chốt giá / so sánh mua sắm",
+  "technique": [
+   "svg",
+   "dom"
+  ],
+  "difficulty": 2,
+  "narration": false
+ },
+ {
+  "id": "109",
+  "name": "Biểu đồ manga",
+  "blurb": "",
+  "category": "multi-style",
+  "genre": "tài chính / số liệu tăng giảm / tin nóng",
+  "technique": [
+   "svg",
+   "canvas2d",
+   "dom"
+  ],
+  "difficulty": 3,
+  "narration": false
+ },
+ {
+  "id": "110",
+  "name": "Rối nước đất sét",
+  "blurb": "",
+  "category": "viet-nam",
+  "genre": "giải thích / văn hoá / mẹo đời sống",
+  "technique": [
+   "three",
+   "canvas2d",
+   "dom"
+  ],
+  "difficulty": 4,
+  "narration": false
+ },
+ {
+  "id": "111",
+  "name": "Kính vạn hoa like",
+  "blurb": "",
+  "category": "multi-style",
+  "genre": "mạng xã hội / cột mốc / con số lớn",
+  "technique": [
+   "webgl-shader",
+   "canvas2d",
+   "dom"
+  ],
+  "difficulty": 3,
+  "narration": false
+ },
+ {
+  "id": "112",
+  "name": "Sơn mài glitch",
+  "blurb": "",
+  "category": "viet-nam",
+  "genre": "giải thích / giá trị / thủ công",
+  "technique": [
+   "webgl-shader",
+   "canvas2d",
+   "dom"
+  ],
+  "difficulty": 4,
+  "narration": false
+ },
+ {
+  "id": "113",
+  "name": "Con dấu tiếp vận",
+  "blurb": "",
+  "category": "multi-style",
+  "genre": "quy trình / checklist / tiến độ",
+  "technique": [
+   "svg",
+   "canvas2d",
+   "dom"
+  ],
+  "difficulty": 3,
+  "narration": false
+ },
+ {
+  "id": "114",
+  "name": "Tre zoetrope quét mã",
+  "blurb": "",
+  "category": "viet-nam",
+  "genre": "quy trình / thủ công / giáo dục",
+  "technique": [
+   "three",
+   "canvas2d",
+   "dom"
+  ],
+  "difficulty": 4,
+  "narration": false
+ },
+ {
+  "id": "115",
+  "name": "Màn kim sonar",
+  "blurb": "",
+  "category": "multi-style",
+  "genre": "khám phá / câu đố / phát hiện con số",
+  "technique": [
+   "webgl-shader",
+   "canvas2d",
+   "dom"
+  ],
+  "difficulty": 4,
+  "narration": false
+ },
+ {
+  "id": "116",
+  "name": "Giấy dó điện tim",
+  "blurb": "",
+  "category": "viet-nam",
+  "genre": "sức khỏe phổ thông / nhịp sống / tài chính cá nhân",
+  "technique": [
+   "canvas2d",
+   "dom"
+  ],
+  "difficulty": 3,
+  "narration": false
+ },
+ {
+  "id": "117",
+  "name": "Diều tre khí động truyện dọc",
+  "blurb": "",
+  "category": "viet-nam",
+  "genre": "khoa học thiếu nhi / mẹo học / hành trình",
+  "technique": [
+   "svg",
+   "canvas2d",
+   "dom"
+  ],
+  "difficulty": 4,
+  "narration": false
+ },
+ {
+  "id": "118",
+  "name": "Bể cá bảng tính",
+  "blurb": "",
+  "category": "multi-style",
+  "genre": "tài chính cá nhân / so sánh số liệu",
+  "technique": [
+   "canvas2d",
+   "dom"
+  ],
+  "difficulty": 3,
+  "narration": false
+ },
+ {
+  "id": "119",
+  "name": "Tin nhắn bảng đất sét",
+  "blurb": "",
+  "category": "multi-style",
+  "genre": "giao tiếp công sở / mẹo ứng xử / tài chính cá nhân",
+  "technique": [
+   "three",
+   "canvas2d",
+   "dom"
+  ],
+  "difficulty": 4,
+  "narration": false
+ },
+ {
+  "id": "120",
+  "name": "Vở ô li sống dậy",
+  "blurb": "",
+  "category": "viet-nam",
+  "genre": "mẹo học / mẹo tiền / giáo dục",
+  "technique": [
+   "svg",
+   "dom"
+  ],
+  "difficulty": 2,
+  "narration": false
+ },
+ {
+  "id": "121",
+  "name": "Pháp lam dự báo",
+  "blurb": "",
+  "category": "viet-nam",
+  "genre": "dự báo / lịch sự kiện / tài chính cá nhân",
+  "technique": [
+   "webgl-shader",
+   "svg",
+   "dom"
+  ],
+  "difficulty": 4,
+  "narration": false
+ },
+ {
+  "id": "122",
+  "name": "Vá áo jean",
+  "blurb": "",
+  "category": "multi-style",
+  "genre": "tái chế / thời trang / tài chính cá nhân / hé lộ",
+  "technique": [
+   "three",
+   "canvas2d",
+   "dom"
+  ],
+  "difficulty": 3,
+  "narration": false
+ },
+ {
+  "id": "123",
+  "name": "Khuôn bánh in chữ",
+  "blurb": "",
+  "category": "viet-nam",
+  "genre": "mùa lễ / quà tặng / thông điệp ngắn / tài chính cá nhân",
+  "technique": [
+   "three",
+   "canvas2d",
+   "dom"
+  ],
+  "difficulty": 4,
+  "narration": false
+ },
+ {
+  "id": "124",
+  "name": "Mực tàu tỉ số",
+  "blurb": "",
+  "category": "multi-style",
+  "genre": "so kè / thể thao / tài chính cá nhân",
+  "technique": [
+   "canvas2d",
+   "svg",
+   "dom"
+  ],
+  "difficulty": 3,
+  "narration": false
+ },
+ {
+  "id": "125",
+  "name": "Gốm lam Bát Tràng lỏng",
+  "blurb": "",
+  "category": "viet-nam",
+  "genre": "thủ công / văn hoá / thông điệp nhẹ nhàng / tài chính cá nhân",
+  "technique": [
+   "webgl-shader",
+   "canvas2d",
+   "dom"
+  ],
+  "difficulty": 4,
+  "narration": false
+ },
+ {
+  "id": "126",
+  "name": "Trống đồng mưa đạn",
+  "blurb": "",
+  "category": "viet-nam",
+  "genre": "thử thách / đếm ngược / cảnh báo nhanh",
+  "technique": [
+   "canvas2d",
+   "dom"
+  ],
+  "difficulty": 4,
+  "narration": false
+ },
+ {
+  "id": "127",
+  "name": "Đông Hồ có thanh máu",
+  "blurb": "",
+  "category": "viet-nam",
+  "genre": "mẹo tiết kiệm / thử thách theo nhiệm vụ",
+  "technique": [
+   "svg",
+   "canvas2d",
+   "dom"
+  ],
+  "difficulty": 3,
+  "narration": false
+ },
+ {
+  "id": "128",
+  "name": "Bảng điện chứng khoán thơ",
+  "blurb": "",
+  "category": "viet-nam",
+  "genre": "trích dẫn / câu thơ tài chính",
+  "technique": [
+   "canvas2d",
+   "dom"
+  ],
+  "difficulty": 2,
+  "narration": false
+ },
+ {
+  "id": "129",
+  "name": "Đèn kéo quân",
+  "blurb": "",
+  "category": "viet-nam",
+  "genre": "kể chuyện chi tiêu theo vòng thời gian",
+  "technique": [
+   "canvas2d",
+   "dom"
+  ],
+  "difficulty": 3,
+  "narration": false
+ },
+ {
+  "id": "130",
+  "name": "Phông chiếu sau truy đuổi",
+  "blurb": "",
+  "category": "multi-style",
+  "genre": "giao hàng / hành trình / đổi nhanh",
+  "technique": [
+   "svg",
+   "canvas2d",
+   "dom"
+  ],
+  "difficulty": 4,
+  "narration": false
+ },
+ {
+  "id": "131",
+  "name": "Khảm vàng emoji",
+  "blurb": "",
+  "category": "multi-style",
+  "genre": "tâm lý mạng xã hội / thói quen",
+  "technique": [
+   "canvas2d",
+   "dom"
+  ],
+  "difficulty": 3,
+  "narration": false
+ },
+ {
+  "id": "132",
+  "name": "Phấn vỉa hè 3D",
+  "blurb": "",
+  "category": "multi-style",
+  "genre": "video giải thích / số liệu tăng trưởng",
+  "technique": [
+   "three",
+   "canvas2d",
+   "dom"
+  ],
+  "difficulty": 4,
+  "narration": false
+ },
+ {
+  "id": "133",
+  "name": "Nét nhòe dây chuyền",
+  "blurb": "",
+  "category": "multi-style",
+  "genre": "tốc độ / quy trình / năng suất",
+  "technique": [
+   "svg",
+   "dom"
+  ],
+  "difficulty": 3,
+  "narration": false
+ },
+ {
+  "id": "134",
+  "name": "Tò he 3D",
+  "blurb": "",
+  "category": "viet-nam",
+  "genre": "mẹo nhanh / làm ra thành quả",
+  "technique": [
+   "three",
+   "canvas2d",
+   "dom"
+  ],
+  "difficulty": 4,
+  "narration": false
+ },
+ {
+  "id": "135",
+  "name": "Mực từ mê cung",
+  "blurb": "",
+  "category": "multi-style",
+  "genre": "khám phá / chọn đường / bảo mật",
+  "technique": [
+   "webgl-shader",
+   "canvas2d",
+   "dom"
+  ],
+  "difficulty": 5,
+  "narration": false
+ },
+ {
+  "id": "136",
+  "name": "Sticker bom tin nóng",
+  "blurb": "",
+  "category": "multi-style",
+  "genre": "tin nhanh / mẹo / chuyện tiền bạc đời thường",
+  "technique": [
+   "dom",
+   "svg"
+  ],
+  "difficulty": 2,
+  "narration": false
+ },
+ {
+  "id": "137",
+  "name": "Búp bê giấy thay đồ",
+  "blurb": "",
+  "category": "multi-style",
+  "genre": "phong cách sống / mua sắm thông minh / danh sách lựa chọn",
+  "technique": [
+   "svg",
+   "dom"
+  ],
+  "difficulty": 2,
+  "narration": false
+ },
+ {
+  "id": "138",
+  "name": "Khung thoại phổ âm",
+  "blurb": "",
+  "category": "multi-style",
+  "genre": "câu hỏi ngắn / trích dẫn / podcast / giải thích",
+  "technique": [
+   "canvas2d",
+   "svg",
+   "dom"
+  ],
+  "difficulty": 3,
+  "narration": false
+ },
+ {
+  "id": "139",
+  "name": "Bọc khí phân tử",
+  "blurb": "",
+  "category": "multi-style",
+  "genre": "hiệu ứng dây chuyền / thành tích / khoa học vui",
+  "technique": [
+   "three",
+   "canvas2d",
+   "dom"
+  ],
+  "difficulty": 4,
+  "narration": false
+ },
+ {
+  "id": "140",
+  "name": "Kẻ biển Sài Gòn",
+  "blurb": "",
+  "category": "viet-nam",
+  "genre": "chuyện đời thường / kinh doanh nhỏ / mẹo",
+  "technique": [
+   "svg",
+   "canvas2d"
+  ],
+  "difficulty": 3,
+  "narration": false
+ },
+ {
+  "id": "141",
+  "name": "Tranh kính cắt lớp",
+  "blurb": "",
+  "category": "multi-style",
+  "genre": "giải thích \"bên trong\" / cấu tạo / bóc tách chi phí",
+  "technique": [
+   "webgl-shader",
+   "svg",
+   "dom"
+  ],
+  "difficulty": 4,
+  "narration": false
+ },
+ {
+  "id": "142",
+  "name": "Thêu chữ thập pixel",
+  "blurb": "",
+  "category": "multi-style",
+  "genre": "mẹo tiết kiệm / tích luỹ dần / thói quen nhỏ",
+  "technique": [
+   "canvas2d",
+   "dom"
+  ],
+  "difficulty": 3,
+  "narration": false
+ },
+ {
+  "id": "143",
+  "name": "Bốn khung địa chấn",
+  "blurb": "",
+  "category": "multi-style",
+  "genre": "hài ngắn / chuỗi nguyên nhân / bốn bước",
+  "technique": [
+   "svg",
+   "canvas2d",
+   "dom"
+  ],
+  "difficulty": 3,
+  "narration": false
+ },
+ {
+  "id": "144",
+  "name": "Lồng đèn số liệu",
+  "blurb": "",
+  "category": "viet-nam",
+  "genre": "số liệu tăng trưởng / tiết kiệm / so sánh theo mốc",
+  "technique": [
+   "three",
+   "dom"
+  ],
+  "difficulty": 3,
+  "narration": false
  }
 ]

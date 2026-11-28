@@ -12,8 +12,6 @@ _out_test/
 *.log
 
 # bí mật
-.env
-.env.*
 
 # tài liệu tham chiếu riêng (video tham chiếu, manifest nguồn, log gỡ dấu) — không đưa lên repo
 templates/ref/
@@ -50,3 +48,4 @@ edit/askeditor/models/
 edit/askeditor/.cache/
 edit/askeditor/fonts/BeVietnamPro/
 edits/
+config.bat

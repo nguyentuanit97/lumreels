@@ -31,6 +31,10 @@ export function detectLang(text) {
 
 // Cách đọc cho TTS; chữ trên màn hình giữ nguyên. "Lum phin" là cách duy nhất whisper nghe ra đúng "Lumfin" (đã thử 7 cách).
 const SAY = [
+  // founder chốt 28/11: LumReels = "Lum Riu", Lumtek = "Lum Tếch", linh vật LUM = "Lum"
+  [/\breels\.lumtek\.net\b/gi, 'riu chấm Lum Tếch chấm nét'],
+  [/\blumreels\b/gi, 'Lum Riu'],
+  [/\blumtek\b/gi, 'Lum Tếch'],
   [/\blumfin\.net\b/gi, 'Lum phin chấm nét'],
   [/\blumfin\b/gi, 'Lum phin'],
   [/\blumi\b/gi, 'Lu mi'],

@@ -32,8 +32,8 @@ const CATALOG = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(ROOT, 't
 // Video ở hero: lấy mã đầu tiên có trong danh sách, không có thì lấy điểm cao nhất.
 const FEATURED = ['017', '001', '007'];
 
-const GROUPS = { faceless: 'Kể chuyện faceless', ads: 'Quảng cáo ngành', 'multi-style': 'Kể chuyện faceless' };
-const GROUP_KEY = { faceless: 'faceless', ads: 'ads', 'multi-style': 'faceless' };
+const GROUPS = { faceless: 'Kể chuyện faceless', ads: 'Quảng cáo ngành', 'multi-style': 'Kể chuyện faceless', 'viet-nam': 'Việt Nam hoá' };
+const GROUP_KEY = { faceless: 'faceless', ads: 'ads', 'multi-style': 'faceless', 'viet-nam': 'viet-nam' };
 const TECH_LABEL = { '2d': '2D', '3d': '3D', shader: 'Shader' };
 
 // ---------- tiện ích ----------
@@ -206,6 +206,7 @@ function render(items, featured) {
     COUNT: String(items.length),
     COUNT_FACELESS: String(count('faceless')),
     COUNT_ADS: String(count('ads')),
+    COUNT_VN: String(count('viet-nam')),
     COUNT_2D: String(techCount('2d')),
     COUNT_3D: String(techCount('3d')),
     COUNT_SHADER: String(techCount('shader')),

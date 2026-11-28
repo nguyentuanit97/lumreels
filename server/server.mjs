@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 import {
   ROOT, JOBS, TEMPLATES, loadCatalog, templateName, hasGuidance, createJob, runJob, renderJob, readJob, listJobs, readLog, markStale,
-  dueJobs, resolveMode, submitScene, previewJob,
+  dueJobs, resolveMode, submitScene, previewJob, createJobs, MAX_BATCH,
 } from '../generator/jobs.mjs';
 import { findClaude } from '../generator/claude.mjs';
 import { rewriteScript, resolveRewriteEngine, REWRITE_MAX_CHARS } from '../generator/rewrite.mjs';
@@ -143,7 +143,7 @@ function templateList() {
 }
 
 /** Poster SVG cho mẫu chưa có video demo: nền gradient theo id, tên phong cách, nhóm. */
-const CAT_LABEL = { faceless: 'Faceless', ads: 'Quảng cáo', 'multi-style': 'Đa phong cách' };
+const CAT_LABEL = { faceless: 'Faceless', ads: 'Quảng cáo', 'multi-style': 'Đa phong cách', 'viet-nam': 'Việt Nam hoá' };
 function posterSvg(t) {
   const n = Number(t.id) || 0;
   const h1 = (n * 47) % 360, h2 = (h1 + 40 + (n % 5) * 12) % 360;
@@ -185,6 +185,13 @@ function jobView(job, withLog = false) {
   return v;
 }
 
+/** Job vừa tạo: hẹn giờ thì để bộ hẹn giờ lo; manual chỉ chuyển sang waiting_agent; còn lại xếp hàng chạy. */
+async function startJob(job) {
+  if (job.status === 'scheduled') return; // bộ hẹn giờ sẽ chạy khi tới giờ
+  if (resolveMode(job.mode) === 'manual') await runJob(job.id);
+  else enqueueJob(job.id, () => runJob(job.id));
+}
+
 let rewriteBusy = false;
 let rewriteLast = 0;
 
@@ -223,10 +230,21 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/jobs' && req.method === 'POST') {
       const body = await readBody(req);
       const job = createJob({ templateId: body.templateId, content: body.content, durationS: body.durationS, aspect: body.aspect, mode: body.mode || DEFAULT_MODE, model: body.model, runAt: body.runAt, source: body.source || 'web', audio: body.audio });
-      if (job.status === 'scheduled') { /* bộ hẹn giờ sẽ chạy khi tới giờ */ }
-      else if (resolveMode(job.mode) === 'manual') await runJob(job.id); // chỉ chuyển sang waiting_agent
-      else enqueueJob(job.id, () => runJob(job.id));
+      await startJob(job);
       return send(res, 201, jobView(readJob(job.id), true));
+    }
+    if (p === '/api/jobs/batch' && req.method === 'POST') {
+      // Chọn nhiều mẫu: 1 job / mẫu, cùng nội dung + tuỳ chọn. Kiểm cả lô trước, sai 1 id là từ chối hết.
+      const body = await readBody(req);
+      if (!Array.isArray(body.templateIds)) return send(res, 400, { error: 'templateIds phải là mảng id mẫu' });
+      if (body.templateIds.length > MAX_BATCH) return send(res, 400, { error: `Tối đa ${MAX_BATCH} mẫu mỗi lô` });
+      let jobs;
+      try {
+        jobs = createJobs({ templateIds: body.templateIds, content: body.content, durationS: body.durationS, aspect: body.aspect, mode: body.mode || DEFAULT_MODE, model: body.model, runAt: body.runAt, source: body.source || 'web', audio: body.audio });
+      } catch (e) { return send(res, 400, { error: e.message, badIds: e.badIds || [] }); }
+      for (const job of jobs) await startJob(job);
+      console.log(`[batch] ${jobs.length} job: ${jobs.map((j) => j.templateId).join(', ')}`);
+      return send(res, 201, { jobs: jobs.map((j) => jobView(readJob(j.id))) });
     }
     let ms = /^\/api\/jobs\/([\w-]+)\/scene$/.exec(p);
     if (ms && req.method === 'POST') {
