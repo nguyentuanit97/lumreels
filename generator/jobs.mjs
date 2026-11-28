@@ -147,6 +147,58 @@ export function createJob(input) {
   return job;
 }
 
+/** Tối đa số mẫu trong 1 lô (chọn nhiều mẫu cùng lúc). */
+export const MAX_BATCH = 12;
+/** "009,45, 062" | ['009', 45] → ['009','045','062'] (bỏ trùng, giữ thứ tự). */
+export function parseTemplateIds(v) {
+  const raw = Array.isArray(v) ? v : String(v ?? '').split(/[\s,;]+/);
+  const ids = [];
+  for (const x of raw) {
+    const s = String(x ?? '').trim();
+    if (!s) continue;
+    const id = /^\d{1,3}$/.test(s) ? s.padStart(3, '0') : s;
+    if (!ids.includes(id)) ids.push(id);
+  }
+  return ids;
+}
+/**
+ * Kiểm cả lô TRƯỚC khi tạo (sai 1 thì từ chối cả lô, không tạo job nào): id phải có trong catalog + có guidance,
+ * và các trường chung (nội dung, thời lượng, chế độ, model, giờ hẹn, âm thanh) phải hợp lệ. Trả danh sách id đã chuẩn hoá.
+ */
+export function validateBatch(input) {
+  const ids = parseTemplateIds(input.templateIds);
+  if (!ids.length) throw new Error('Thiếu templateIds (chọn ít nhất 1 mẫu)');
+  if (ids.length > MAX_BATCH) throw new Error(`Tối đa ${MAX_BATCH} mẫu mỗi lô (đang có ${ids.length})`);
+  const cat = new Map(loadCatalog().map((t) => [t.id, t]));
+  const unknown = ids.filter((id) => !cat.has(id));
+  const noGuide = ids.filter((id) => cat.has(id) && !hasGuidance(id));
+  if (unknown.length || noGuide.length) {
+    const parts = [];
+    if (unknown.length) parts.push(`không có mẫu ${unknown.join(', ')}`);
+    if (noGuide.length) parts.push(`mẫu ${noGuide.join(', ')} chưa có guidance`);
+    const err = new Error(`Từ chối cả lô: ${parts.join('; ')}`);
+    err.badIds = [...unknown, ...noGuide];
+    throw err;
+  }
+  const content = String(input.content || '').trim();
+  if (!content) throw new Error('Thiếu nội dung');
+  if (content.length > 4000) throw new Error('Nội dung quá dài (tối đa 4000 ký tự)');
+  parseDuration(input.durationS);
+  if ((input.aspect || '9:16') !== '9:16') throw new Error('Hiện chỉ hỗ trợ 9:16 (1080x1920)');
+  const mode = input.mode === 'agent' ? 'manual' : (input.mode || 'manual');
+  if (!MODES.includes(mode)) throw new Error(`Chế độ không hợp lệ: ${mode} (auto|api|claude|manual|agent)`);
+  parseRunAt(input.runAt);
+  normalizeAudioPrefs(input.audio && typeof input.audio === 'object' ? { ...input.audio } : input.audio);
+  for (const id of ids) resolveModel(input.model, cat.get(id).technique);
+  return ids;
+}
+/** Tạo 1 job cho mỗi mẫu (cùng nội dung/thời lượng/âm thanh/chế độ/model). Kiểm hết trước (validateBatch). Trả mảng job. */
+export function createJobs(input) {
+  const ids = validateBatch(input);
+  const { templateIds: _ignored, ...common } = input;
+  return ids.map((templateId) => createJob({ ...common, templateId }));
+}
+
 /** auto → api (có ANTHROPIC_API_KEY) → claude (có lệnh claude) → manual. */
 export function resolveMode(mode) {
   if (mode !== 'auto') return mode;

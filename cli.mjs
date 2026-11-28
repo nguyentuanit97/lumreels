@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // CLI cho người và AI agent.
-//   node cli.mjs make --template 009 --content <file|chuỗi> [--duration 8] [--mode manual|agent|claude|api|auto] [--at 2026-11-28T07:00] [--json]
+//   node cli.mjs make --template 009[,045,062] --content <file|chuỗi> [--duration 8] [--mode manual|agent|claude|api|auto] [--at 2026-11-28T07:00] [--json]
 //   node cli.mjs rewrite --template 009 --content <file|chuỗi> [--duration 30] [--engine auto|api|claude] [--json]
 //   node cli.mjs run-due            (chạy các job hẹn giờ đã tới giờ — cho Windows Task Scheduler)
 //   node cli.mjs render <jobId> [--quality draft|looks|delivery] [--audio file]
@@ -12,7 +12,7 @@
 //   node cli.mjs edit-revise <editId> "<lời sửa>" [--file f]   ·   edit-show <editId>   ·   edit-run <editId>   ·   edit-rm <editId>
 import fs from 'node:fs';
 import path from 'node:path';
-import { createJob, runJob, renderJob, runDue, listJobs, readJob, readLog, jobPaths, loadCatalog, hasGuidance, exportOutput } from './generator/jobs.mjs';
+import { createJob, createJobs, parseTemplateIds, MAX_BATCH, runJob, renderJob, runDue, listJobs, readJob, readLog, jobPaths, loadCatalog, hasGuidance, exportOutput } from './generator/jobs.mjs';
 import { parseArgs, probe } from './engine/lib.mjs';
 import { rewriteScript } from './generator/rewrite.mjs';
 
@@ -24,7 +24,9 @@ const audioOpts = () => ({ music: opt.music === true ? undefined : opt.music, vo
 
 function usage() {
   console.log(`LumReels CLI
-  make --template <id> --content <file|chuỗi> [--duration 8] [--mode manual|claude|api|auto] [--model auto|opus|sonnet|haiku] [--at <giờ>] [--json]
+  make --template <id>[,<id>…] --content <file|chuỗi> [--duration 8] [--mode manual|claude|api|auto] [--model auto|opus|sonnet|haiku] [--at <giờ>] [--json]
+       --template 009,045,062 : nhiều mẫu (tối đa ${MAX_BATCH}) → 1 job mỗi mẫu, cùng nội dung + tuỳ chọn, chạy lần lượt.
+                                Kiểm hết trước: 1 id sai / chưa có guidance thì không tạo job nào.
        --music <style|auto|none> --voice <tên giọng|auto|none> --no-sfx : âm thanh (mặc định auto, auto, có sfx)
        --duration: 3 giây → 10 phút, số giây (90) hoặc phút:giây (1:30, 10:00). Mặc định 8.
        manual (mặc định): ghi jobs/<id>/PROMPT.md, job ở trạng thái waiting_agent. Agent viết
@@ -70,15 +72,21 @@ try {
     }
     process.exit(0);
   } else if (cmd === 'make') {
-    if (!opt.template || !opt.content) { usage(); process.exit(2); }
+    if (!opt.template || opt.template === true || !opt.content) { usage(); process.exit(2); }
     const content = readContent(String(opt.content));
     const mode = opt.mode || process.env.VIDEOAI_CLI_MODE || 'manual';
-    const job = createJob({ templateId: String(opt.template), content, durationS: opt.duration === true ? undefined : opt.duration, mode, model: typeof opt.model === 'string' ? opt.model : undefined, runAt: opt.at, source: 'cli',
-      audio: (({ music, voice, sfx }) => ({ music: music ?? 'auto', voice: voice ?? 'auto', sfx: sfx ?? true }))(audioOpts()) });
-    const p = jobPaths(job.id);
-    const done = await runJob(job.id);
-    if (opt.json) out({ ...done, paths: p });
-    else {
+    const ids = parseTemplateIds(String(opt.template));
+    const input = { content, durationS: opt.duration === true ? undefined : opt.duration, mode, model: typeof opt.model === 'string' ? opt.model : undefined, runAt: opt.at, source: 'cli',
+      audio: (({ music, voice, sfx }) => ({ music: music ?? 'auto', voice: voice ?? 'auto', sfx: sfx ?? true }))(audioOpts()) };
+    // 1 mẫu: như cũ. Nhiều mẫu: kiểm cả lô rồi tạo hết, sau đó chạy lần lượt từng job.
+    const jobs = ids.length > 1 ? createJobs({ ...input, templateIds: ids }) : [createJob({ ...input, templateId: ids[0] || String(opt.template) })];
+    const results = [];
+    for (const [i, job] of jobs.entries()) {
+      const p = jobPaths(job.id);
+      const done = await runJob(job.id);
+      results.push({ ...done, paths: p });
+      if (opt.json) continue;
+      if (jobs.length > 1) console.log(`\n[${i + 1}/${jobs.length}] mẫu ${job.templateId}`);
       console.log(`job: ${job.id}  trạng thái: ${done.status}`);
       if (done.status === 'scheduled') console.log(`Hẹn chạy lúc: ${new Date(done.runAt).toLocaleString('vi-VN')} — server đang bật sẽ tự chạy, hoặc: node cli.mjs run-due`);
       else if (done.status === 'waiting_agent') {
@@ -86,7 +94,8 @@ try {
       } else if (done.status === 'done') console.log(`MP4: ${p.mp4}\nPreview: ${p.preview}`);
       else if (done.error) console.log('Lỗi: ' + done.error);
     }
-    process.exit(done.status === 'error' ? 1 : 0);
+    if (opt.json) out(jobs.length > 1 ? { jobs: results } : results[0]);
+    process.exit(results.some((d) => d.status === 'error') ? 1 : 0);
   } else if (['edit', 'edit-run', 'edit-revise', 'edit-show', 'edit-rm'].includes(cmd)) {
     const E = await import('./edit/jobs.mjs');
     const log = opt.json ? () => {} : console.log;

@@ -40,9 +40,13 @@
         <button class="chip" data-cat="faceless" role="radio" aria-checked="false">Faceless</button>
         <button class="chip" data-cat="ads" role="radio" aria-checked="false">Quảng cáo</button>
         <button class="chip" data-cat="multi-style" role="radio" aria-checked="false">Đa phong cách</button>
+        <button class="chip" data-cat="viet-nam" role="radio" aria-checked="false">Việt Nam hoá</button>
       </div>
       <label class="toggle"><input type="checkbox" id="readyOnly" /> Chỉ mẫu dùng được</label>
+      <label class="toggle switch"><input type="checkbox" id="multiPick" role="switch" aria-describedby="multiHint" /> Chọn nhiều mẫu</label>
+      <span class="sr" id="multiHint">Bật lên thì bấm mẫu để chọn hoặc bỏ, tối đa 12 mẫu, mỗi mẫu ra 1 video cùng nội dung.</span>
     </div>
+    <p class="pick-note" id="pickNote" role="status" aria-live="polite"></p>
     <div id="grid" class="grid" aria-live="polite"></div>
   </section>
 

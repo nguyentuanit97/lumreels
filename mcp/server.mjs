@@ -11,7 +11,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 import {
-  ROOT, MAX_DURATION_S, loadCatalog, templateName, hasGuidance, guidancePath, createJob, runJob, renderJob, previewJob, submitScene,
+  ROOT, MAX_DURATION_S, MAX_BATCH, loadCatalog, templateName, hasGuidance, guidancePath, createJob, createJobs, runJob, renderJob, previewJob, submitScene,
   readJob, listJobs, readLog, jobPaths, jobDir, resolveMode, jobActive,
 } from '../generator/jobs.mjs';
 import { rewriteScript } from '../generator/rewrite.mjs';
@@ -63,8 +63,8 @@ const server = new McpServer({ name: 'lumreels', version: '0.2.0' });
 
 server.registerTool('list_templates', {
   title: 'Danh sách mẫu video',
-  description: 'Liệt kê mẫu video dọc 9:16 (id, tên, nhóm, mô tả ngắn, độ khó 1–5, kỹ thuật). Lọc theo nhóm (faceless|ads|multi-style) hoặc từ khoá.',
-  inputSchema: { category: z.enum(['faceless', 'ads', 'multi-style']).optional(), query: z.string().max(100).optional() },
+  description: 'Liệt kê mẫu video dọc 9:16 (id, tên, nhóm, mô tả ngắn, độ khó 1–5, kỹ thuật). Lọc theo nhóm (faceless|ads|multi-style|viet-nam) hoặc từ khoá.',
+  inputSchema: { category: z.enum(['faceless', 'ads', 'multi-style', 'viet-nam']).optional(), query: z.string().max(100).optional() },
 }, async ({ category, query }) => {
   const q = (query || '').toLowerCase();
   const list = loadCatalog()
@@ -84,15 +84,40 @@ server.registerTool('get_template', {
   return { content: [text(`# GUIDANCE mẫu ${tid}\n\n${fs.readFileSync(guidancePath(tid), 'utf8')}\n\n---\n# AUTHORING (contract viết cảnh)\n\n${fs.readFileSync(AUTHORING, 'utf8')}`)] };
 });
 
+/** Job vừa tạo (1 mẫu) → nội dung trả về cho client MCP. withPrompt=false: không kèm PROMPT (dùng khi tạo nhiều job). */
+async function startForMcp(job, mode, withPrompt = true) {
+  const p = jobPaths(job.id);
+  if (job.status === 'scheduled') {
+    const note = 'Sẽ chạy khi tới giờ nếu server app đang bật (npm start) hoặc Task Scheduler gọi `node cli.mjs run-due`.';
+    if (mode === 'agent') {
+      return { info: { jobId: job.id, templateId: job.templateId, status: 'scheduled', runAt: job.runAt, note, promptFile: p.prompt, next: 'Viết cảnh theo PROMPT và submit_scene TRƯỚC giờ hẹn; tới giờ app tự render và chép ra OUTPUT_DIR.' },
+        prompt: withPrompt ? fs.readFileSync(p.prompt, 'utf8') : null };
+    }
+    return { info: { jobId: job.id, templateId: job.templateId, status: 'scheduled', runAt: job.runAt, note } };
+  }
+  if (mode === 'agent' || resolveMode('auto') === 'manual') {
+    const done = await runJob(job.id);
+    return { info: { jobId: job.id, templateId: job.templateId, status: done.status, promptFile: p.prompt,
+      next: 'Viết TOÀN BỘ scene/index.html theo PROMPT, gọi submit_scene({jobId, html, brief}), rồi preview_job để tự nhìn và sửa (≤2 vòng), cuối cùng render_job.' },
+      prompt: withPrompt ? fs.readFileSync(p.prompt, 'utf8') : null };
+  }
+  spawnDetached(['run', job.id]); // tiến trình riêng: tắt client vẫn chạy tiếp
+  return { info: { jobId: job.id, templateId: job.templateId, status: 'queued', engine: resolveMode('auto'), note: 'Đang tự sinh cảnh + render (1–5 phút) ở tiến trình nền. Gọi get_job để xem trạng thái.' } };
+}
+
 server.registerTool('create_video', {
   title: 'Tạo video',
   description: [
-    'Tạo 1 job video từ mẫu + nội dung. mode "auto": app tự sinh cảnh (Claude API → Claude Code) rồi render, trả jobId ngay; theo dõi bằng get_job.',
+    'Tạo job video từ mẫu + nội dung. Truyền templateId (1 mẫu) HOẶC templateIds (mảng, tối đa ' + MAX_BATCH + ' mẫu): mỗi mẫu 1 job, cùng nội dung/thời lượng/âm thanh/chế độ/model;',
+    'kiểm cả lô trước, 1 id sai hoặc chưa có guidance thì không tạo job nào. Nhiều mẫu thì trả {jobs:[...]}, mỗi job có promptFile (đọc file đó thay vì PROMPT kèm theo).',
+    'mode "auto": app tự sinh cảnh (Claude API → Claude Code) rồi render, trả jobId ngay; theo dõi bằng get_job. model "auto" thì mỗi job tự chọn theo mẫu của nó.',
     'mode "agent": trả về PROMPT; chính mày viết scene/index.html theo PROMPT rồi gọi submit_scene → preview_job → render_job.',
     'runAt (ISO, vd 2026-11-28T07:00:00+07:00): hẹn giờ; job ở trạng thái scheduled, chạy khi tới giờ (cần server app đang bật hoặc Task Scheduler gọi run-due).',
   ].join(' '),
   inputSchema: {
-    templateId: z.string().regex(/^\d{1,3}$/),
+    templateId: z.string().regex(/^\d{1,3}$/).optional().describe('1 mẫu. Dùng templateIds cho nhiều mẫu.'),
+    templateIds: z.array(z.string().regex(/^\d{1,3}$/)).min(1).max(MAX_BATCH).optional()
+      .describe(`Nhiều mẫu (tối đa ${MAX_BATCH}), thay cho templateId: tạo 1 job mỗi mẫu với cùng nội dung + tuỳ chọn.`),
     content: z.string().min(5).max(4000),
     mode: z.enum(['auto', 'agent']).default('auto'),
     model: z.enum(['auto', 'opus', 'sonnet', 'haiku']).optional().describe('Model viết cảnh (chế độ auto). auto = Opus cho mẫu 3D/shader, Sonnet cho mẫu 2D.'),
@@ -101,31 +126,22 @@ server.registerTool('create_video', {
     runAt: z.string().optional(),
     audio: audioSchema.optional().describe('Âm thanh. Mặc định {music:"auto", voice:"auto", sfx:true}: AI chọn nhạc/tiếng động theo mẫu, chỉ đọc lời khi mẫu có narration.'),
   },
-}, async ({ templateId, content, mode, model, durationS, runAt, audio }) => {
+}, async ({ templateId, templateIds, content, mode, model, durationS, runAt, audio }) => {
+  if (templateId && templateIds) return fail('Chỉ truyền 1 trong 2: templateId hoặc templateIds');
+  if (!templateId && !templateIds) return fail('Thiếu templateId (1 mẫu) hoặc templateIds (nhiều mẫu)');
+  const common = { content, durationS, mode: mode === 'agent' ? 'manual' : 'auto', model, runAt, source: 'mcp', audio };
+  if (templateIds && templateIds.length > 1) {
+    let jobs;
+    try { jobs = createJobs({ ...common, templateIds }); } catch (e) { return fail(e.message); }
+    const list = [];
+    for (const job of jobs) list.push((await startForMcp(job, mode, false)).info);
+    const next = mode === 'agent' ? 'Với từng job: đọc promptFile, viết scene/index.html, submit_scene → preview_job → render_job.' : 'Gọi get_job từng jobId để xem trạng thái.';
+    return { content: [json({ count: list.length, jobs: list, next })] };
+  }
   let job;
-  try {
-    job = createJob({ templateId, content, durationS, mode: mode === 'agent' ? 'manual' : 'auto', model, runAt, source: 'mcp', audio });
-  } catch (e) { return fail(e.message); }
-  const p = jobPaths(job.id);
-  if (job.status === 'scheduled') {
-    const note = 'Sẽ chạy khi tới giờ nếu server app đang bật (npm start) hoặc Task Scheduler gọi `node cli.mjs run-due`.';
-    if (mode === 'agent') {
-      return { content: [
-        json({ jobId: job.id, status: 'scheduled', runAt: job.runAt, note, next: 'Viết cảnh theo PROMPT dưới và submit_scene TRƯỚC giờ hẹn; tới giờ app tự render và chép ra OUTPUT_DIR.' }),
-        text(fs.readFileSync(p.prompt, 'utf8')),
-      ] };
-    }
-    return { content: [json({ jobId: job.id, status: 'scheduled', runAt: job.runAt, note })] };
-  }
-  if (mode === 'agent' || resolveMode('auto') === 'manual') {
-    const done = await runJob(job.id);
-    return { content: [
-      json({ jobId: job.id, status: done.status, next: 'Viết TOÀN BỘ scene/index.html theo PROMPT dưới, gọi submit_scene({jobId, html, brief}), rồi preview_job để tự nhìn và sửa (≤2 vòng), cuối cùng render_job.', promptFile: p.prompt }),
-      text(fs.readFileSync(p.prompt, 'utf8')),
-    ] };
-  }
-  spawnDetached(['run', job.id]); // tiến trình riêng: tắt client vẫn chạy tiếp
-  return { content: [json({ jobId: job.id, status: 'queued', engine: resolveMode('auto'), note: 'Đang tự sinh cảnh + render (1–5 phút) ở tiến trình nền. Gọi get_job để xem trạng thái.' })] };
+  try { job = createJob({ ...common, templateId: templateId || templateIds[0] }); } catch (e) { return fail(e.message); }
+  const r = await startForMcp(job, mode, true);
+  return { content: r.prompt ? [json(r.info), text(r.prompt)] : [json(r.info)] };
 });
 
 server.registerTool('rewrite_script', {

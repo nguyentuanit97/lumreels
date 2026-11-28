@@ -7,7 +7,7 @@
     previewing: 'Đang dựng preview', rendering: 'Đang render', done: 'Xong', error: 'Lỗi',
   };
   const RUNNING = ['queued', 'generating', 'previewing', 'rendering'];
-  const CAT = { faceless: 'Faceless', ads: 'Quảng cáo', 'multi-style': 'Đa phong cách' };
+  const CAT = { faceless: 'Faceless', ads: 'Quảng cáo', 'multi-style': 'Đa phong cách', 'viet-nam': 'Việt Nam hoá' };
   const MODE_LABEL = { auto: 'tự động', api: 'Claude API', claude: 'Claude Code', manual: 'agent ngoài' };
   const fmtTime = (iso) => new Date(iso).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' });
   // datetime-local trả giờ máy không múi giờ → đổi sang ISO có múi giờ để server hiểu đúng.
@@ -34,7 +34,12 @@
   const durS = () => parseDur($('#duration').value).s;
 
   let templates = [];
-  let selected = null;
+  // Mẫu đang chọn (theo thứ tự bấm). Chế độ thường: tối đa 1. "Chọn nhiều mẫu": tối đa MAX_PICK, mỗi mẫu 1 job.
+  const MAX_PICK = 12;
+  let picks = [];
+  let multi = false;
+  const one = () => (picks.length === 1 ? picks[0] : null);
+  const pickIndex = (id) => picks.findIndex((t) => t.id === id);
   let cat = '';
   let pollTimer = null;
   const JOB_PAGE = 6;
@@ -83,27 +88,83 @@
       $('#grid').innerHTML = '<div class="empty-grid">Không có mẫu khớp. Thử bỏ lọc hoặc đổi từ khoá.</div>';
       return;
     }
-    $('#grid').innerHTML = list.map((t) => `
-      <div class="tpl ${t.hasGuidance ? '' : 'off'} ${selected?.id === t.id ? 'sel' : ''}" data-id="${t.id}"
-           role="button" tabindex="0" aria-disabled="${!t.hasGuidance}" aria-pressed="${selected?.id === t.id}"
-           aria-label="Mẫu ${t.id}: ${esc(t.name)}${t.hasGuidance ? '' : ' (chưa có guidance, chưa dùng được)'}">
+    const focusId = document.activeElement?.closest?.('#grid .tpl')?.dataset.id;
+    $('#grid').classList.toggle('multi', multi);
+    $('#grid').innerHTML = list.map((t) => { const k = pickIndex(t.id); return `
+      <div class="tpl ${t.hasGuidance ? '' : 'off'} ${k >= 0 ? 'sel' : ''}" data-id="${t.id}"
+           role="button" tabindex="0" aria-disabled="${!t.hasGuidance}" aria-pressed="${k >= 0}"
+           aria-label="Mẫu ${t.id}: ${esc(t.name)}${t.hasGuidance ? '' : ' (chưa có guidance, chưa dùng được)'}${multi && k >= 0 ? `, đã chọn thứ ${k + 1}` : ''}">
+        ${multi && k >= 0 ? `<span class="order" aria-hidden="true">${k + 1}</span>` : ''}
         ${t.thumb ? `<img class="thumb" src="${t.thumb}" alt="" loading="lazy" decoding="async" width="540" height="960">`
                   : '<div class="thumb ph">chưa có ảnh</div>'}
         <span class="badge ${t.hasGuidance ? 'ready' : ''}">${t.hasGuidance ? 'Sẵn sàng' : 'Chưa có guidance'}</span>
         ${t.video ? `<button class="play" data-play="${t.id}" aria-label="${t.videoKind === 'demo' ? 'Xem video demo' : 'Xem video tham chiếu'} mẫu ${t.id}"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>` : ''}
         <div class="meta"><div class="id">${t.id} · ${esc(CAT[t.category] || t.category)}</div><div class="t">${esc(t.name)}</div></div>
-      </div>`).join('');
+      </div>`; }).join('');
+    if (focusId) document.querySelector(`#grid .tpl[data-id="${focusId}"]`)?.focus({ preventScroll: true });
+  }
+
+  // Báo nhẹ (tự ẩn), vd chọn quá 12 mẫu.
+  let noteTimer = null;
+  function note(msg) {
+    const el = $('#pickNote');
+    el.textContent = msg;
+    clearTimeout(noteTimer);
+    if (msg) noteTimer = setTimeout(() => { el.textContent = ''; }, 4000);
   }
 
   function pick(id) {
     const t = templates.find((x) => x.id === id);
     if (!t || !t.hasGuidance) return;
-    selected = t;
+    if (!multi) picks = [t];
+    else {
+      const k = pickIndex(id);
+      if (k >= 0) picks.splice(k, 1);
+      else if (picks.length >= MAX_PICK) { note(`Tối đa ${MAX_PICK} mẫu mỗi lần dựng. Bỏ bớt 1 mẫu rồi chọn tiếp.`); return; }
+      else picks.push(t);
+    }
+    note('');
+    picksChanged();
+  }
+  function unpick(id) { const k = pickIndex(id); if (k >= 0) { picks.splice(k, 1); picksChanged(); } }
+  function setMulti(on) {
+    multi = on;
+    $('#multiPick').checked = on;
+    if (!on) picks = picks.slice(0, 1); // tắt: quay về chọn 1, giữ mẫu đầu tiên
+    note('');
+    picksChanged();
+  }
+
+  function picksChanged() {
     renderGrid();
-    $('#picked').className = 'picked';
+    renderPicked();
     window.dispatchEvent(new Event('lumreels:picked'));
-    $('#picked').innerHTML = `${t.thumb ? `<img src="${t.thumb}" alt="">` : ''}<div><div class="t">${t.id} · ${esc(t.name)}</div><div class="d">${esc(t.blurb || t.genre || '')}</div></div>`;
+    updateWhen();
     updateGo();
+  }
+
+  function renderPicked() {
+    const box = $('#picked');
+    if (!picks.length) {
+      box.className = 'picked empty';
+      box.textContent = multi ? `Đang chọn nhiều: bấm các mẫu sáng màu bên trái (tối đa ${MAX_PICK}), mỗi mẫu ra 1 video.` : 'Chưa chọn mẫu. Bấm 1 mẫu sáng màu bên trái.';
+      return;
+    }
+    if (!multi) {
+      const t = picks[0];
+      box.className = 'picked';
+      box.innerHTML = `${t.thumb ? `<img src="${t.thumb}" alt="">` : ''}<div><div class="t">${t.id} · ${esc(t.name)}</div><div class="d">${esc(t.blurb || t.genre || '')}</div></div>`;
+      return;
+    }
+    box.className = 'picked multi';
+    box.innerHTML = `<div class="pm-head"><span class="t">Đã chọn ${picks.length} mẫu</span>
+        <button type="button" class="mini" data-clear>Bỏ chọn hết</button></div>
+      <ul class="strip" aria-label="Các mẫu đã chọn">${picks.map((t, i) => `
+        <li class="pk" title="${t.id} · ${esc(t.name)}">
+          ${t.thumb ? `<img src="${t.thumb}" alt="">` : '<span class="ph"></span>'}
+          <span class="n" aria-hidden="true">${i + 1}</span>
+          <button type="button" class="rm" data-unpick="${t.id}" aria-label="Bỏ mẫu ${t.id}: ${esc(t.name)}">×</button>
+        </li>`).join('')}</ul>`;
   }
 
   function openViewer(id) {
@@ -124,12 +185,18 @@
     $('#chars').textContent = n;
     const enough = $('#content').value.trim().length >= 10;
     const dur = !!durS();
-    const ok = !!selected && enough && dur;
+    const ok = picks.length > 0 && enough && dur;
     $('#go').disabled = !ok;
-    $('#go').title = !selected ? 'Chọn 1 mẫu trước' : !enough ? 'Nội dung tối thiểu 10 ký tự' : !dur ? 'Thời lượng chưa đúng' : '';
+    $('#go').title = !picks.length ? 'Chọn mẫu trước' : !enough ? 'Nội dung tối thiểu 10 ký tự' : !dur ? 'Thời lượng chưa đúng' : '';
     const rw = $('#rewrite');
-    rw.disabled = !ok || rwBusy;
-    rw.title = rwBusy ? 'Đang viết lại…' : !selected ? 'Chọn 1 mẫu trước' : !enough ? 'Gõ nội dung trước (tối thiểu 10 ký tự)' : !dur ? 'Thời lượng chưa đúng' : '';
+    const many = picks.length > 1;
+    rw.disabled = !ok || many || rwBusy;
+    rw.title = rwBusy ? 'Đang viết lại…' : !picks.length ? 'Chọn 1 mẫu trước' : many ? 'Chỉ viết lại được khi chọn 1 mẫu' : !enough ? 'Gõ nội dung trước (tối thiểu 10 ký tự)' : !dur ? 'Thời lượng chưa đúng' : '';
+    const hint = $('#rwHint');
+    hint.classList.toggle('bad', many);
+    hint.textContent = many
+      ? `Viết lại kịch bản tắt vì đang chọn ${picks.length} mẫu: mỗi mẫu có ô nội dung khác nhau. Muốn AI viết lại thì chọn 1 mẫu; còn không, cả ${picks.length} video dùng chung nội dung đang gõ.`
+      : 'Viết lại kịch bản: AI xếp nội dung vào đúng ô của mẫu đang chọn và thời lượng bên dưới, giữ nguyên số liệu, tên kênh, CTA.';
   }
 
   // ---------- thời lượng ----------
@@ -155,6 +222,7 @@
   let rwUndo = null;   // nội dung trước khi bấm "Dùng bản này"
   function rwShow(cls, html) { const b = $('#rwBox'); b.className = 'rw ' + cls; b.innerHTML = html; b.hidden = !html; }
   async function rewrite() {
+    const selected = one();
     if (rwBusy || !selected) return;
     const dur = durS();
     rwBusy = true; rwResult = null;
@@ -206,16 +274,21 @@
   async function submit() {
     $('#formErr').textContent = '';
     const btn = $('#go');
+    if (!picks.length) return;
     btn.disabled = true; btn.classList.add('busy'); btn.querySelector('span').textContent = 'Đang gửi';
+    const batch = picks.length > 1;
+    const common = { content: $('#content').value, durationS: durS(), mode: $('#mode').value, model: $('#model').value, runAt: runAtValue(), audio: window.LumAudio?.value() };
     try {
-      const r = await fetch('/api/jobs', {
+      const r = await fetch(batch ? '/api/jobs/batch' : '/api/jobs', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ templateId: selected.id, content: $('#content').value, durationS: durS(), mode: $('#mode').value, model: $('#model').value, runAt: runAtValue(), audio: window.LumAudio?.value() }),
+        body: JSON.stringify(batch ? { templateIds: picks.map((t) => t.id), ...common } : { templateId: picks[0].id, ...common }),
       });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || 'Tạo job lỗi');
+      const created = batch ? j.jobs : [j];
+      if (created.length > JOB_PAGE) showAll = true; // cả lô đều hiện trong danh sách
       await loadJobs();
-      document.getElementById('job-' + j.id)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      document.getElementById('job-' + created[0].id)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     } catch (e) {
       $('#formErr').textContent = e.message + '. Sửa rồi bấm lại.';
     } finally {
@@ -318,6 +391,12 @@
   $('#grid').addEventListener('keydown', (e) => {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('tpl')) { e.preventDefault(); pick(e.target.dataset.id); }
   });
+  $('#multiPick').addEventListener('change', (e) => setMulti(e.target.checked));
+  $('#picked').addEventListener('click', (e) => {
+    const rm = e.target.closest('[data-unpick]');
+    if (rm) { unpick(rm.dataset.unpick); ($('#picked [data-unpick]') || $('#multiPick')).focus(); return; }
+    if (e.target.closest('[data-clear]')) { picks = []; picksChanged(); $('#multiPick').focus(); }
+  });
   $('#q').addEventListener('input', renderGrid);
   $('#readyOnly').addEventListener('change', renderGrid);
   document.querySelectorAll('.chip').forEach((c) => c.addEventListener('click', () => {
@@ -337,7 +416,8 @@
   function updateWhen() {
     const v = $('#runAt').value;
     const btn = $('#go').querySelector('span');
-    if (!btn.closest('.busy')) btn.textContent = v ? 'Hẹn dựng video' : 'Dựng video';
+    const n = picks.length > 1 ? `${picks.length} video` : 'video';
+    if (!btn.closest('.busy')) btn.textContent = v ? `Hẹn dựng ${n}` : `Dựng ${n}`;
     $('#clearAt').hidden = !v;
   }
   $('#runAt').addEventListener('input', updateWhen);
@@ -359,6 +439,8 @@
   const MODEL_NAME = { opus: 'Opus', sonnet: 'Sonnet', haiku: 'Haiku' };
   const heavy = (t) => (t?.technique || []).some((x) => /three|webgl|shader/i.test(x));
   function modelHint() {
+    if (picks.length > 1) return modelHintMany();
+    const selected = one();
     const m = $('#model').value;
     const rec = selected ? (heavy(selected) ? 'opus' : 'sonnet') : null;
     const recTxt = rec ? `Mẫu này ${heavy(selected) ? 'dựng 3D/shader' : 'là 2D'} → đề xuất ${MODEL_NAME[rec]}.` : 'Chọn mẫu để xem đề xuất.';
@@ -366,6 +448,18 @@
     opt.textContent = rec ? `Tự chọn theo mẫu (${MODEL_NAME[rec]})` : 'Tự chọn theo mẫu';
     const warn = m === 'haiku' && rec === 'opus' ? ' Haiku hay làm phẳng cảnh 3D, nên dùng Opus.' : m !== 'auto' && rec && m !== rec ? ` (đang chọn ${MODEL_NAME[m]} thay vì đề xuất)` : '';
     $('#modelHint').textContent = recTxt + warn + ' Agent ngoài thì model do agent đó quyết.';
+  }
+  // Nhiều mẫu: "3 mẫu 2D → Sonnet, 1 mẫu 3D/shader → Opus" (mỗi job tự chọn theo mẫu của nó).
+  function modelHintMany() {
+    const m = $('#model').value;
+    const nHeavy = picks.filter(heavy).length, nLight = picks.length - nHeavy;
+    $('#model').querySelector('[value=auto]').textContent = 'Tự chọn theo từng mẫu';
+    const parts = [];
+    if (nLight) parts.push(`${nLight} mẫu 2D → ${MODEL_NAME.sonnet}`);
+    if (nHeavy) parts.push(`${nHeavy} mẫu 3D/shader → ${MODEL_NAME.opus}`);
+    const txt = m === 'auto' ? `Mỗi video tự chọn theo mẫu: ${parts.join(', ')}.`
+      : `Cả ${picks.length} video dùng ${MODEL_NAME[m]} (đề xuất: ${parts.join(', ')}).${m === 'haiku' && nHeavy ? ' Haiku hay làm phẳng cảnh 3D, nên dùng Opus cho mẫu 3D.' : ''}`;
+    $('#modelHint').textContent = txt + ' Agent ngoài thì model do agent đó quyết.';
   }
   $('#model').addEventListener('change', modelHint);
   window.addEventListener('lumreels:picked', modelHint);

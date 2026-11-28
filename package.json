@@ -12,10 +12,10 @@
     "url": "https://github.com/lumtekvn/lumreels/issues"
   },
   "type": "module",
-  "description": "Nội dung chữ + mẫu video -> AI viết cảnh HTML -> MP4 dọc 1080x1920",
+  "description": "N\u1ed9i dung ch\u1eef + m\u1eabu video -> AI vi\u1ebft c\u1ea3nh HTML -> MP4 d\u1ecdc 1080x1920",
   "scripts": {
     "prestart": "node scripts/update.mjs",
-    "start": "node server/server.mjs",
+    "start": "node init && node server/server.mjs",
     "postinstall": "node engine/setup.mjs",
     "make": "node cli.mjs make",
     "jobs": "node cli.mjs list"
